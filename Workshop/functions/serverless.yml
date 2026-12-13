@@ -1,0 +1,64 @@
+# Neon Meadow 2027 · ticketing backend
+#
+# This file tells the platform WHICH functions exist and WHEN they run (their events).
+# Every time you save, Backstage deploys it automatically. Watch the control room.
+
+service: neon-meadow-tickets
+
+provider:
+  name: backstage        # our local "cloud". On AWS this would say `name: aws`.
+  runtime: python3.12
+  memorySize: 512        # MB of RAM per instance. You pay per GB-second.
+  timeout: 6             # seconds before the platform kills an invocation.
+
+functions:
+
+  # ── Level 0 · Doors open ─────────────────────────────────────────────
+  hello:
+    handler: hello.handler
+    events:
+      - http:
+          path: /hello
+          method: get
+
+  # ── Level 1 · Ticket lookup ──────────────────────────────────────────
+  getEvent:
+    handler: lineup.get_event
+    # TODO level 1: this function has no events, so nothing can ever trigger it.
+
+  # ── Level 2 · The counter lies ───────────────────────────────────────
+  recordVisit:
+    handler: visits.record_visit
+    events:
+      - http: POST /visits
+  getVisits:
+    handler: visits.get_visits
+    events:
+      - http: GET /visits
+
+  # ── Level 3 · Cold start budget ──────────────────────────────────────
+  getSeats:
+    handler: seats.get_seats
+    events:
+      - http: GET /seats/{section}
+
+  # ── Level 4 · Too slow for HTTP ──────────────────────────────────────
+  createOrder:
+    handler: orders.create_order
+    timeout: 3
+    events:
+      - http: POST /orders
+  # TODO level 4: add a function that sends confirmation mails, triggered by the "confirmations" queue.
+
+  # ── Level 5 · Charged twice ──────────────────────────────────────────
+  chargeOrder:
+    handler: charge.handler
+    events:
+      - sqs: payments
+
+  # ── Level 6 · The drop ───────────────────────────────────────────────
+  buyTicket:
+    handler: drop.buy_ticket
+    memorySize: 2048
+    events:
+      - http: POST /drop/buy
