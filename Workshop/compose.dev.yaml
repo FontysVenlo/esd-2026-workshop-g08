@@ -1,0 +1,9 @@
+# Development only: mounts the platform source so UI changes are live (restart the container for Python changes).
+# docker compose -f compose.yaml -f compose.dev.yaml up -d
+services:
+  backstage:
+    volumes:
+      - ./platform/stagehand:/opt/backstage/stagehand
+      - ./platform/ui:/opt/backstage/ui
+      - ./platform/worker:/opt/backstage/worker
+      - ./platform/solutions:/opt/backstage/solutions

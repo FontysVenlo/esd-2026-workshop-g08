@@ -1,0 +1,17 @@
+name: neon-meadow
+
+services:
+  backstage:
+    build: .
+    image: neon-meadow-backstage:latest
+    ports:
+      - "127.0.0.1:7070:7070"   # control room
+      - "127.0.0.1:7071:7071"   # API gateway (your functions)
+    volumes:
+      - ./functions:/workspace   # the files you edit
+      - backstage-state:/state   # your progress + your random festival data
+    init: true
+    restart: unless-stopped
+
+volumes:
+  backstage-state:
