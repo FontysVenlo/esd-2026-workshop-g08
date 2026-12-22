@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Backstage · Neon Meadow 2027</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/ui/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%2314121a'/><path d='M6 22 L16 8 L26 22' stroke='%23ffb547' stroke-width='3.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/><circle cx='16' cy='23' r='3' fill='%23d4ff3a'/></svg>">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 23 L16 7 L27 23" /><circle cx="16" cy="24" r="3" /></svg>
+      <div>
+        <b>BACKSTAGE</b>
+        <span>serverless for Neon Meadow 2027</span>
+      </div>
+    </div>
+    <button class="deploy" id="deploy" type="button" title="The platform redeploys every time you save a file">
+      <i></i><span id="deploy-text">connecting…</span>
+    </button>
+    <div class="meters" id="meters">
+      <div class="meter"><span>invocations</span><b data-m="invocations">0</b></div>
+      <div class="meter amber"><span>cold starts</span><b data-m="cold">0</b></div>
+      <div class="meter mint"><span>warm instances</span><b data-m="warm">0</b></div>
+      <div class="meter red"><span>throttled</span><b data-m="throttles">0</b></div>
+      <div class="meter red"><span>errors</span><b data-m="errors">0</b></div>
+      <div class="meter"><span>GB-seconds</span><b data-m="gbs">0</b></div>
+      <div class="meter lime"><span>bill</span><b data-m="cost">$0</b></div>
+    </div>
+    <a class="gateway" href="http://localhost:7071/hello" target="_blank" rel="noopener" title="Your API gateway: every http event in serverless.yml lives here">
+      <span>API gateway</span><code>localhost:7071</code>
+    </a>
+  </header>
+
+  <div class="banner" id="banner" hidden></div>
+
+  <div class="shell">
+    <nav class="levels" aria-label="Levels">
+      <div class="levels-head">
+        <span class="eyebrow">Your wristbands</span>
+        <div class="bands" id="bands"></div>
+      </div>
+      <ol id="level-list"></ol>
+      <div class="levels-foot">
+        <p>Edit files in <code>Workshop/functions/</code> with your own editor. Every save deploys.</p>
+      </div>
+    </nav>
+
+    <main class="main">
+      <section class="stage" aria-label="Live timeline">
+        <div class="stage-head">
+          <div class="stage-title">
+            <span class="eyebrow">Live timeline</span>
+            <h2>Every bar is one invocation. Every row is one instance.</h2>
+          </div>
+          <div class="stage-tools">
+            <div class="seg" id="window-seg" role="group" aria-label="Time window">
+              <button type="button" data-w="15">15s</button>
+              <button type="button" data-w="30" class="on">30s</button>
+              <button type="button" data-w="60">60s</button>
+              <button type="button" data-w="120">2m</button>
+            </div>
+            <button type="button" class="ghost" id="pause">Pause</button>
+          </div>
+          <div class="legend">
+            <span><i class="sw init"></i>INIT · cold start</span>
+            <span><i class="sw http"></i>HTTP invocation</span>
+            <span><i class="sw queue"></i>queue invocation</span>
+            <span><i class="sw err"></i>error</span>
+            <span><i class="sw tmo"></i>timeout</span>
+            <span><i class="sw thr"></i>throttled (429)</span>
+            <span><i class="sw life"></i>instance alive</span>
+          </div>
+        </div>
+        <div class="stage-body" id="stage-body">
+          <canvas id="timeline"></canvas>
+          <div class="empty" id="stage-empty">
+            <b>Silence on stage.</b>
+            <span>Every function is scaled to zero: no instances, no cost. Send a request to wake one up.</span>
+          </div>
+          <div class="tip" id="tip" hidden></div>
+        </div>
+      </section>
+
+      <section class="level" id="level" aria-live="polite"></section>
+    </main>
+
+    <aside class="rail">
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" data-tab="request" class="on">Request</button>
+        <button type="button" role="tab" data-tab="inspect">Inspect</button>
+        <button type="button" role="tab" data-tab="logs">Logs</button>
+        <button type="button" role="tab" data-tab="services">Services</button>
+        <button type="button" role="tab" data-tab="sdk">SDK docs</button>
+      </div>
+
+      <div class="pane on" data-pane="request">
+        <div class="seg small" id="req-mode" role="group">
+          <button type="button" data-mode="http" class="on">HTTP request</button>
+          <button type="button" data-mode="queue">Queue message</button>
+        </div>
+        <form id="req-http" class="req">
+          <div class="row">
+            <select id="req-method" aria-label="Method">
+              <option>GET</option><option>POST</option><option>PUT</option><option>DELETE</option>
+            </select>
+            <input id="req-path" value="/hello" spellcheck="false" aria-label="Path">
+          </div>
+          <div class="routes" id="routes"></div>
+          <label class="lbl" for="req-body">Body (JSON)</label>
+          <textarea id="req-body" spellcheck="false" rows="4" placeholder='{"buyer": "b-123"}'></textarea>
+          <div class="row">
+            <button type="submit" class="primary">Send</button>
+            <label class="inline"><input type="number" id="req-repeat" min="1" max="50" value="1"> × in parallel</label>
+          </div>
+        </form>
+        <form id="req-queue" class="req" hidden>
+          <label class="lbl" for="q-name">Queue</label>
+          <input id="q-name" value="payments" spellcheck="false">
+          <label class="lbl" for="q-body">Message body</label>
+          <textarea id="q-body" spellcheck="false" rows="4">{"order_id": "ord_test01", "amount_cents": 4950}</textarea>
+          <button type="submit" class="primary">Send to queue</button>
+        </form>
+        <div class="response" id="response"></div>
+      </div>
+
+      <div class="pane" data-pane="inspect">
+        <div id="inspect"><p class="muted">Click a bar in the timeline to inspect that invocation: its instance, INIT time, duration, cost and logs.</p></div>
+      </div>
+
+      <div class="pane" data-pane="logs">
+        <div class="row">
+          <select id="log-filter" aria-label="Filter logs by function"><option value="">all functions</option></select>
+          <button type="button" class="ghost" id="log-clear">Clear</button>
+        </div>
+        <div class="logs" id="logs"></div>
+      </div>
+
+      <div class="pane" data-pane="services">
+        <div id="services"></div>
+      </div>
+
+      <div class="pane" data-pane="sdk">
+        <div id="sdk"></div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="toasts" id="toasts"></div>
+  <script src="/ui/app.js"></script>
+</body>
+</html>
