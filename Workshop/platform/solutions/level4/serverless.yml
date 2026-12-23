@@ -1,0 +1,5 @@
+  sendConfirmation:
+    handler: confirmations.handler
+    timeout: 15
+    events:
+      - sqs: confirmations

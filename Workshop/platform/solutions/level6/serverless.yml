@@ -1,0 +1,5 @@
+  buyTicket:
+    handler: drop.buy_ticket
+    memorySize: 512
+    events:
+      - http: POST /drop/buy

@@ -1,0 +1,6 @@
+  getEvent:
+    handler: lineup.get_event
+    events:
+      - http:
+          path: /events/{id}
+          method: get
